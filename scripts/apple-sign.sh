@@ -87,7 +87,9 @@ cmd_setup() {
     note "notarization: on (key $APPLE_API_KEY_ID)"
   else
     setenv NOTARIZE 0
-    note "notarization: off (APPLE_API_KEY_* secrets missing)"
+    missing=""
+    for v in APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+    note "notarization: off (missing secrets:$missing)"
   fi
 }
 
