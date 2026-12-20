@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d5b"/><stop offset="1" stop-color="#1c5540"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8d3"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <!-- horizontal key, bow left; bits cut along the bottom like a code sequence -->
+  <path d="M190 512 a120 120 0 1 1 240 0 a120 120 0 1 1 -240 0 Z M262 512 a48 48 0 1 0 96 0 a48 48 0 1 0 -96 0 Z" fill="url(#steel)" fill-rule="evenodd"/>
+  <path d="M420 470 H830 L830 520 L800 520 L780 590 L750 520 L720 520 L700 560 L670 520 L640 520 L620 610 L590 520 L560 520 L540 570 L510 520 L420 554 Z" fill="url(#steel)"/>
+  <circle cx="805" cy="380" r="0" />
+</svg>

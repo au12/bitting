@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 13px -apple-system, "Helvetica Neue", sans-serif; margin: 0 18px 0 0; line-height: 1.45; }
+  h1 { font-size: 20px; font-weight: 600; margin: 4px 0 6px; }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 4px 0 12px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .dim { color: #777; font-size: 12px; }
+  @media (prefers-color-scheme: dark) { .dim { color: #999; } }
+</style></head>
+<body>
+<h1>Signing secrets for a GitHub repo, in one window</h1>
+<p>Bitting adds the secrets a repo's GitHub Actions need to sign apps:</p>
+<ul>
+  <li><b>Android</b>: makes a release keystore (or uses yours) and saves it to a folder you choose</li>
+  <li><b>App Store Connect</b>: Team ID, API key ID, Issuer ID and the .p8 key, for TestFlight and notarizing</li>
+  <li><b>Mac Developer ID</b>: the Application and Installer .p12 certificates and their password</li>
+</ul>
+<p>It uses the GitHub CLI (<code>gh</code>) you already have signed in. Secret values go to gh on standard input and never appear on a command line.</p>
+<p class="dim">Requires macOS 15 or later, GitHub CLI, and for a new Android keystore a JDK or Android Studio.</p>
+</body></html>

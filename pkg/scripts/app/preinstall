@@ -1,0 +1,4 @@
+#!/bin/bash
+# Quit a running Bitting so the new version replaces it cleanly.
+/usr/bin/pkill -x Bitting 2>/dev/null || true
+exit 0

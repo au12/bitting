@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe4"/><stop offset="1" stop-color="#e2d8c3"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <!-- keyhole whose slot is a git branch -->
+  <circle cx="512" cy="410" r="130" fill="#1f2a37"/>
+  <path d="M452 470 L400 780 H624 L572 470 Z" fill="#1f2a37"/>
+  <g stroke="#e9b44c" stroke-width="26" fill="none" stroke-linecap="round">
+    <path d="M512 380 V720"/>
+    <path d="M512 640 C512 560 590 560 590 500" />
+  </g>
+  <g fill="#e9b44c"><circle cx="512" cy="372" r="30"/><circle cx="590" cy="490" r="30"/><circle cx="512" cy="730" r="30"/></g>
+</svg>

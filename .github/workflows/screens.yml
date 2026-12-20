@@ -1,0 +1,46 @@
+name: Screenshots
+
+# Started by hand. Runs the app in demo mode (made-up values, no gh calls) and pushes the window
+# screenshots to the app-screens branch, because a chat can't download run artifacts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shoot:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: ARCHS=arm64 ./build.sh
+      - name: Screenshots
+        run: |
+          mkdir -p out
+          shoot() {
+            name="$1"; shift
+            rm -f /tmp/bitting-window-id
+            open -n build/Bitting.app --args --demo "$@"
+            for _ in $(seq 1 40); do [ -s /tmp/bitting-window-id ] && break; sleep 0.5; done
+            sleep 3
+            screencapture -x -o -l "$(cat /tmp/bitting-window-id)" "out/$name.png"
+            pkill -x Bitting; sleep 2
+          }
+          defaults write com.apple.universalaccess reduceTransparency -bool true || true
+          shoot main
+          shoot review --review
+          defaults write -g AppleInterfaceStyle Dark
+          shoot main-dark
+          ls -la out
+      - name: Push to app-screens
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan app-screens
+          git rm -rfq .
+          cp out/*.png .
+          git add *.png
+          git commit -qm "Screenshots from ${GITHUB_SHA::7}"
+          git push -f origin app-screens

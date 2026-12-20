@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23324a"/><stop offset="1" stop-color="#121a28"/></linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58a"/><stop offset="0.55" stop-color="#d4a648"/><stop offset="1" stop-color="#a87a2a"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <g transform="rotate(-45 512 512)">
+    <!-- bow -->
+    <circle cx="300" cy="512" r="150" fill="url(#brass)"/>
+    <circle cx="270" cy="512" r="58" fill="#1a2538"/>
+    <!-- shoulder + blade with bitting -->
+    <path d="M430 462 H800 V512 L770 512 L745 552 L715 512 L690 512 L665 572 L640 512 L610 512 L585 545 L560 512 L530 512 L505 560 L480 512 L430 562 Z" fill="url(#brass)"/>
+    <rect x="455" y="478" width="345" height="10" rx="5" fill="#a87a2a" opacity="0.55"/>
+  </g>
+</svg>

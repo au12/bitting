@@ -1,0 +1,108 @@
+name: Mac app
+
+# Called by build.yml for a release, or started by hand to try a build. Never on a push or pull request.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+concurrency:
+  group: mac-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, build, sign and install
+    runs-on: macos-15
+    timeout-minutes: 60
+    # Whole-job env: apple-sign.sh does nothing in a step that can't see these.
+    env:
+      DEVELOPER_ID_APP_P12: ${{ secrets.DEVELOPER_ID_APP_P12 }}
+      DEVELOPER_ID_INSTALLER_P12: ${{ secrets.DEVELOPER_ID_INSTALLER_P12 }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        run: |
+          v="${{ inputs.version }}"
+          if [ -z "$v" ]; then v="$(tr -d '[:space:]' < VERSION)"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Signing setup
+        run: scripts/apple-sign.sh setup
+
+      - name: Unit tests
+        run: swift test 2>&1 | tail -n 60; exit ${PIPESTATUS[0]}
+
+      - name: Build Bitting.app
+        run: |
+          ./build.sh
+          lipo build/Bitting.app/Contents/MacOS/Bitting -verify_arch arm64 x86_64
+
+      - name: Sign with Developer ID (hardened runtime)
+        run: scripts/apple-sign.sh app build/Bitting.app Resources/Bitting.entitlements
+
+      - name: Notarize the app
+        run: scripts/apple-sign.sh notarize build/Bitting.app
+
+      - name: Build installer package
+        run: scripts/make_pkg.sh
+
+      - name: Notarize the installer
+        run: scripts/apple-sign.sh notarize dist/Bitting.pkg
+
+      - name: Verify signing
+        run: |
+          scripts/apple-sign.sh check build/Bitting.app
+          scripts/apple-sign.sh check dist/Bitting.pkg
+          if [ "${SIGNED:-0}" = 1 ]; then
+            codesign -dvv build/Bitting.app 2>&1 | grep -q "Authority=Developer ID Application" || { echo "::error::App isn't Developer ID signed"; exit 1; }
+            xcrun stapler validate build/Bitting.app
+            xcrun stapler validate dist/Bitting.pkg
+            spctl --assess --type execute -vv build/Bitting.app 2>&1 | grep -q "Notarized Developer ID" || { echo "::error::Gatekeeper doesn't see a notarized app"; exit 1; }
+            pkgutil --check-signature dist/Bitting.pkg | grep -q "Developer ID Installer" || { echo "::error::Installer isn't signed with Developer ID Installer"; exit 1; }
+          else
+            echo "::warning::No Developer ID secrets: this build is ad-hoc signed and Gatekeeper will block it on other Macs."
+          fi
+
+      - name: Install the package like a user would
+        run: |
+          sudo installer -pkg dist/Bitting.pkg -target /
+          sleep 3; pkill -x Bitting || true
+          test -x /Applications/Bitting.app/Contents/MacOS/Bitting
+          defaults read /Applications/Bitting.app/Contents/Info.plist CFBundleShortVersionString
+          pkgutil --pkgs | grep com.au12.bitting
+
+      - name: Launch smoke test (demo mode)
+        run: |
+          rm -f /tmp/bitting-window-id
+          open -n /Applications/Bitting.app --args --demo
+          for _ in $(seq 1 40); do [ -s /tmp/bitting-window-id ] && break; sleep 0.5; done
+          pgrep -x Bitting >/dev/null || { echo "::error::Bitting quit on launch"; exit 1; }
+          [ -s /tmp/bitting-window-id ] || { echo "::error::Bitting didn't open its window"; exit 1; }
+          pkill -x Bitting || true
+
+      - name: Package
+        run: |
+          mkdir -p dist/zip
+          ditto build/Bitting.app dist/zip/Bitting.app
+          (cd dist/zip && ditto -c -k --keepParent Bitting.app "../Bitting-$VERSION-mac.zip")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bitting-macOS
+          path: |
+            dist/Bitting.pkg
+            dist/Bitting-*-mac.zip
+          retention-days: 30
