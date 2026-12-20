@@ -54,4 +54,4 @@ A release is one commit on `main` that bumps `VERSION` and adds `## vX.Y.Z — d
 
 ## Open decisions (Adam's call)
 
-- Icon: brass key (in use) vs the steel and keyhole-branch options in `brand/`.
+- Icon: Schlage-style brass key (in use, drawn by `brand/make_icon.py`); older options are `brand/icon-alt-*.svg`.
