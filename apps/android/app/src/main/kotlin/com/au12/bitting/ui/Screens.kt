@@ -57,6 +57,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -403,6 +405,9 @@ fun RepoPickerScreen(vm: AppViewModel) {
     val typed = Repo.normalize(query)
     val q = query.trim()
     val list = if (q.isEmpty()) vm.repos else vm.repos.filter { it.fullName.contains(q, ignoreCase = true) }
+    // Leaving the picker (back, or choosing a repo) puts the keyboard away rather than carrying it to the next screen.
+    val keyboard = LocalSoftwareKeyboardController.current
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = { BarTitle("Repository", onBack = { vm.back() }) }) { pad ->
         Column(Modifier.padding(pad)) {
             OutlinedTextField(
