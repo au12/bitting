@@ -7,6 +7,10 @@ either app is identical.
 There's no GitHub CLI on Android, so the app talks to GitHub's REST API itself and encrypts each value on the phone
 with the repo's public key (libsodium's sealed box, which GitHub requires) before sending it.
 
+| Sign in | Home | Android | Review | Dark |
+|---|---|---|---|---|
+| <img src="screenshots/mobile-signin.jpg" width="150"> | <img src="screenshots/mobile-home.jpg" width="150"> | <img src="screenshots/mobile-android.jpg" width="150"> | <img src="screenshots/mobile-review-done.jpg" width="150"> | <img src="screenshots/mobile-home-dark.jpg" width="150"> |
+
 ## Install
 
 Open the [latest release](https://github.com/au12/bitting/releases/latest) on your phone, download
