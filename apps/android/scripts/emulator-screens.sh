@@ -12,8 +12,10 @@ status=0
 for theme in no yes; do
   adb shell cmd uimode night "$theme"
   sleep 2
-  suffix=""; [ "$theme" = yes ] && suffix="-dark"
-  adb shell am instrument -w -e suffix "$suffix" -e class com.au12.bitting.ScreensTest \
+  # adb drops an empty argument and then misreads the rest, so the suffix is only passed for dark.
+  suffix=""; args=""
+  if [ "$theme" = yes ]; then suffix="-dark"; args="-e suffix -dark"; fi
+  adb shell am instrument -w $args -e class com.au12.bitting.ScreensTest \
     com.au12.bitting.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument$suffix.txt"
   if ! grep -q "^OK (" "$OUT/instrument$suffix.txt"; then status=1; fi
 done

@@ -266,7 +266,7 @@ fun AppStoreScreen(vm: AppViewModel) {
                         trailing = { ValidMark(AppleIds.isIssuerId(vm.issuerId), vm.issuerId.isEmpty()) })
                     Gap(4)
                     RowDivider()
-                    StoredFileRow(vm, AppleFile.P8, if (vm.stored[AppleFile.P8] != null) "Kept encrypted in Bitting" else null,
+                    StoredFileRow(vm, AppleFile.P8, vm.stored[AppleFile.P8]?.let { "${it.name} · kept encrypted in Bitting" },
                         onImport = { p8Picker.launch(arrayOf("*/*")) }, onRemove = { confirmRemove = AppleFile.P8 })
                 }
                 Notice("The key needs the Admin role, or TestFlight signing fails with a cloud signing permission error.") {
@@ -297,7 +297,7 @@ fun DeveloperIdScreen(vm: AppViewModel) {
                     for ((i, f) in listOf(AppleFile.APP_P12, AppleFile.INSTALLER_P12).withIndex()) {
                         val cert = vm.certs[f]
                         StoredFileRow(
-                            vm, f, cert?.let { "${it.commonName}\nExpires ${vm.friendlyDate(it.notAfter.toString())}" },
+                            vm, f, cert?.let { "${it.commonName.removePrefix("Developer ID Application: ").removePrefix("Developer ID Installer: ")} · expires ${vm.friendlyDate(it.notAfter.toString())}" },
                             onImport = { pending = f; picker.launch(arrayOf("*/*")) }, onRemove = { confirmRemove = f },
                         )
                         if (i == 0) RowDivider()

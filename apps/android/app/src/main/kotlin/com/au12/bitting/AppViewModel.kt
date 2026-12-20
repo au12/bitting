@@ -60,8 +60,8 @@ enum class AndroidMode { CREATE, EXISTING }
 
 enum class AppleFile(val vaultName: String, val label: String, val ext: String, val backupName: String?) {
     P8("apple.p8", "API key (.p8)", "p8", null),
-    APP_P12("apple.app.p12", "Application certificate (.p12)", "p12", "DeveloperID-Application.p12"),
-    INSTALLER_P12("apple.installer.p12", "Installer certificate (.p12)", "p12", "DeveloperID-Installer.p12"),
+    APP_P12("apple.app.p12", "Application (.p12)", "p12", "DeveloperID-Application.p12"),
+    INSTALLER_P12("apple.installer.p12", "Installer (.p12)", "p12", "DeveloperID-Installer.p12"),
 }
 
 data class StoredFile(val name: String, val size: Int)
@@ -1187,6 +1187,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         p12Problem = null
         repoError = null
         authProblem = null
+        // Shown as they are by default; demo mode doesn't enforce them (screenshots need an unlocked, capturable window).
+        lockEnabled = true
+        secureScreens = true
         AppLock.locked = false
         stack.clear(); stack.add(Screen.HOME)
     }

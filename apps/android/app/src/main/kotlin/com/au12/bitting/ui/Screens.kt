@@ -357,7 +357,7 @@ private fun summary(vm: AppViewModel, group: SecretGroup): String = when (group)
     SecretGroup.APP_STORE_CONNECT -> "Team ${vm.teamId} · key ${vm.keyId}"
     SecretGroup.DEVELOPER_ID -> {
         val soonest = vm.certs.values.minOfOrNull { it.notAfter }
-        "Both certificates ready" + (soonest?.let { " · expire ${vm.friendlyDate(it.toString())}" } ?: "")
+        "Ready" + (soonest?.let { " · expire " + java.time.format.DateTimeFormatter.ofPattern("MMM yyyy").format(it.atZone(java.time.ZoneId.systemDefault())) } ?: "")
     }
 }
 
@@ -463,7 +463,11 @@ fun StoredFileRow(vm: AppViewModel, file: AppleFile, detail: String?, onImport: 
     val stored = vm.stored[file]
     ItemRow(
         title = file.label,
-        subtitle = if (stored == null) "Not imported" else listOfNotNull(stored.name, detail).joinToString("\n"),
+        subtitle = when {
+            stored == null -> "Not imported"
+            detail != null -> detail
+            else -> stored.name
+        },
         icon = if (stored != null) BIcons.Badge else BIcons.Key,
         iconTint = if (stored != null) LocalStatus.current.good else MaterialTheme.colorScheme.outline,
         tag = "file-${file.name}",
