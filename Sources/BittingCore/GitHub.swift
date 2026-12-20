@@ -76,6 +76,7 @@ public enum GH {
     public struct RemoteSecret: Equatable, Sendable {
         public let name: String
         public let updatedAt: Date?
+        public init(name: String, updatedAt: Date?) { self.name = name; self.updatedAt = updatedAt }
     }
 
     public static func parseSecretList(_ data: Data) throws -> [RemoteSecret] {
@@ -87,6 +88,7 @@ public enum GH {
     public struct RemoteRepo: Equatable, Sendable {
         public let nameWithOwner: String
         public let pushedAt: Date?
+        public init(nameWithOwner: String, pushedAt: Date?) { self.nameWithOwner = nameWithOwner; self.pushedAt = pushedAt }
     }
 
     public static func parseRepoList(_ data: Data) throws -> [RemoteRepo] {
