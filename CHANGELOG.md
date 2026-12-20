@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0 — 2026-12-19
+
+Bitting is now signed with Developer ID and notarized by Apple, so the installer opens without a Gatekeeper warning. It also has a new icon.
+
+### Changed
+- **Signed and notarized.** `Bitting.pkg` and the app inside it carry a Developer ID signature with Apple's notarization ticket stapled on. Download it in a browser and double-click it, or keep using the one-line install.
+- **New icon.** A brass Schlage-style key with six real pin cuts.
+
 ## v1.0.0 — 2026-12-19
 
 First release: one window that puts a repo's Android, App Store Connect and Mac Developer ID signing secrets on GitHub through the GitHub CLI.

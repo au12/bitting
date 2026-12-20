@@ -2,6 +2,7 @@
 
 ## Shipped
 
+- v1.1.0: Developer ID signed and notarized; Schlage-style key icon.
 - v1.0.0: repo picker, Android keystore create/use, App Store Connect and Developer ID secrets, Apple file storage and backup, review sheet.
 
 ## Ideas

@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/au12/bitting/main/get.sh | bash
 
 It downloads `Bitting.pkg` from the [latest release](https://github.com/au12/bitting/releases/latest) and installs it (asks for your password). Requires macOS 15+.
 
-> v1.0.0 isn't signed or notarized yet, so macOS blocks the `.pkg` if you download it in a browser. The command above installs it without that block. Signed builds are next.
+Or download `Bitting.pkg` from the release and double-click it; it's signed and notarized.
 
 You also need the [GitHub CLI](https://cli.github.com), signed in: `brew install gh && gh auth login`. To make a new Android keystore you need `keytool`, which comes with Android Studio or a JDK (`brew install openjdk`).
 
