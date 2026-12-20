@@ -28,11 +28,8 @@ jobs:
             screencapture -x -o -l "$(cat /tmp/bitting-window-id)" "out/$name.png"
             pkill -x Bitting; sleep 2
           }
-          defaults write com.apple.universalaccess reduceTransparency -bool true || true
           shoot main
           shoot review --review
-          defaults write -g AppleInterfaceStyle Dark
-          shoot main-dark
           ls -la out
       - name: Push to app-screens
         run: |
