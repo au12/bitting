@@ -34,7 +34,9 @@ Setting up a new app repo meant base64-ing a keystore, a `.p8` and two `.p12`s i
 curl -fsSL https://raw.githubusercontent.com/au12/bitting/main/get.sh | bash
 ```
 
-Or download `Bitting.pkg` from the [latest release](https://github.com/au12/bitting/releases/latest) and open it. Requires macOS 15+.
+It downloads `Bitting.pkg` from the [latest release](https://github.com/au12/bitting/releases/latest) and installs it (asks for your password). Requires macOS 15+.
+
+> v1.0.0 isn't signed or notarized yet, so macOS blocks the `.pkg` if you download it in a browser. The command above installs it without that block. Signed builds are next.
 
 You also need the [GitHub CLI](https://cli.github.com), signed in: `brew install gh && gh auth login`. To make a new Android keystore you need `keytool`, which comes with Android Studio or a JDK (`brew install openjdk`).
 

@@ -2,7 +2,7 @@
 
 ## Shipped
 
-- v0.1.0: repo picker, Android keystore create/use, App Store Connect and Developer ID secrets, Apple file storage and backup, review sheet.
+- v1.0.0: repo picker, Android keystore create/use, App Store Connect and Developer ID secrets, Apple file storage and backup, review sheet.
 
 ## Ideas
 
