@@ -64,6 +64,25 @@ public enum GH {
         Command(arguments: ["repo", "list", "--limit", String(limit), "--json", "nameWithOwner,pushedAt", "--no-archived"])
     }
 
+    /// Succeeds with the repo's full name; fails with "HTTP 404" when it doesn't exist or can't be seen.
+    public static func viewRepo(_ repo: String) -> Command {
+        Command(arguments: ["api", "repos/\(repo)", "--jq", ".full_name"])
+    }
+
+    public static func listOrgs() -> Command {
+        Command(arguments: ["api", "user/orgs", "--jq", ".[].login"])
+    }
+
+    /// An empty repo (no README, licence or .gitignore). gh needs the visibility spelled out when nobody's at a prompt.
+    public static func createRepo(_ repo: String, private isPrivate: Bool) -> Command {
+        Command(arguments: ["repo", "create", repo, isPrivate ? "--private" : "--public"])
+    }
+
+    /// True when a failed gh call means "not found" rather than another problem.
+    public static func isNotFound(_ message: String) -> Bool {
+        message.contains("HTTP 404") || message.contains("Not Found") || message.contains("Could not resolve to a Repository")
+    }
+
     public static func listSecrets(repo: String) -> Command {
         Command(arguments: ["secret", "list", "--repo", repo, "--app", "actions", "--json", "name,updatedAt"])
     }

@@ -7,6 +7,7 @@
 
 ## Ideas
 
+- Move the "Sign in with GitHub" OAuth App from Adam's account to an organization, so the consent screen doesn't name a person.
 - Copy all signing secrets from one repo setup to several repos at once.
 - Environment secrets (`--env`) for repos that gate releases behind an environment.
 - Warn when a Developer ID certificate expires within 60 days.

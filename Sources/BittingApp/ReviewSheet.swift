@@ -42,6 +42,10 @@ struct ReviewSheet: View {
                  ? "\(replacing) of them replace secrets the repo already has. GitHub doesn’t keep the old values."
                  : "Values go to GitHub through gh on standard input; they’re never put on a command line.")
                 .foregroundStyle(.secondary)
+            if r.newKeystore != nil && r.secrets.contains(where: { $0.spec == SecretCatalog.androidKeystore && $0.replacesExisting }) && !r.finished {
+                Label("This replaces the repo’s Android keystore with a new one. Builds signed with it can’t update copies people already have.", systemImage: "exclamationmark.octagon.fill")
+                    .foregroundStyle(.red)
+            }
         }
         .padding(20)
     }

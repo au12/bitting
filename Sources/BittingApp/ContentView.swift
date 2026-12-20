@@ -21,6 +21,13 @@ struct ContentView: View {
         .frame(minWidth: 620, idealWidth: 700, minHeight: 560, idealHeight: 860)
         .navigationTitle(model.repo ?? "Bitting")
         .sheet(item: $model.review) { _ in ReviewSheet(model: model) }
+        .alert("\(model.missingRepo ?? "That repo") isn’t on GitHub yet", isPresented: $model.showCreateRepo) {
+            Button("Create Public Repo") { Task { await model.createRepo(private: false) } }
+            Button("Create Private Repo") { Task { await model.createRepo(private: true) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Bitting can create it as an empty repository (no README), ready for its secrets.")
+        }
         .overlay(alignment: .top) { Toast(text: $model.banner) }
     }
 }
@@ -75,8 +82,14 @@ struct StatusLine: View {
                 Spacer()
                 Button("Check Again") { Task { await model.checkTools() } }
             } else if let e = model.repoError {
-                Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                Image(systemName: model.missingRepo == nil ? "xmark.octagon.fill" : "questionmark.folder.fill")
+                    .foregroundStyle(model.missingRepo == nil ? .red : .orange)
                 Text(e).textSelection(.enabled)
+                if model.missingRepo != nil {
+                    Spacer()
+                    if model.creatingRepo { ProgressView().controlSize(.small) }
+                    Button("Create on GitHub…") { model.showCreateRepo = true }.disabled(model.creatingRepo)
+                }
             } else if let repo = model.repo {
                 Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
                 let n = SecretCatalog.all.filter { model.remote($0.name) != nil }.count
@@ -156,6 +169,11 @@ struct AndroidSection: View {
     }
 
     @ViewBuilder private var create: some View {
+        if model.wouldReplaceKeystore {
+            Label("\(model.repo ?? "This repo") already has a keystore on GitHub. A new one signs with a different key, so installed copies won’t update to builds made with it. Only make a new one for a new app.", systemImage: "exclamationmark.octagon.fill")
+                .foregroundStyle(.red)
+                .font(.callout)
+        }
         FolderRow(title: "Save to", url: model.androidFolder, placeholder: "Choose a folder for keystores") { model.chooseAndroidFolder() }
         TextField("Key alias", text: $model.alias, prompt: Text("release"))
         LabeledContent("Password") {
@@ -190,6 +208,9 @@ struct AndroidSection: View {
 
     @ViewBuilder private var existing: some View {
         FileRow(title: "Keystore", url: model.existingKeystore, placeholder: "Choose a .jks or .keystore") { model.chooseExistingKeystore() }
+        if let n = model.notesUsed {
+            Label("Alias and passwords filled in from \(n)", systemImage: "doc.text").font(.callout).foregroundStyle(.secondary)
+        }
         LabeledContent("Keystore password") {
             HStack(spacing: 6) {
                 SecureField("", text: $model.existingStorePassword).labelsHidden()

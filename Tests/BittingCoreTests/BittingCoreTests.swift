@@ -67,6 +67,14 @@ final class GHTests: XCTestCase {
         XCTAssertEqual(c.stdin, Data("hunter2".utf8))
     }
 
+    func testRepoCommands() {
+        XCTAssertEqual(GH.viewRepo("au12/New").arguments, ["api", "repos/au12/New", "--jq", ".full_name"])
+        XCTAssertEqual(GH.createRepo("au12/New", private: false).arguments, ["repo", "create", "au12/New", "--public"])
+        XCTAssertEqual(GH.createRepo("au12/New", private: true).arguments, ["repo", "create", "au12/New", "--private"])
+        XCTAssertTrue(GH.isNotFound("gh: Not Found (HTTP 404)"))
+        XCTAssertFalse(GH.isNotFound("HTTP 403: Resource not accessible"))
+    }
+
     func testParseSecretList() throws {
         let json = #"[{"name":"APPLE_TEAM_ID","updatedAt":"2026-12-18T05:11:31Z"},{"name":"OTHER","updatedAt":"2026-12-01T01:02:03.123Z"}]"#
         let list = try GH.parseSecretList(Data(json.utf8))
@@ -156,6 +164,16 @@ final class KeytoolTests: XCTestCase {
         XCTAssertEqual(a.count, 28)
         XCTAssertNotEqual(a, b)
         XCTAssertTrue(a.allSatisfy { $0.isLetter || $0.isNumber })
+    }
+
+    func testNotesRoundTripAndAndroidFormat() {
+        let n = Keytool.notes(repo: "au12/Siphon", keystoreFile: "Siphon-release.jks", alias: "siphon", password: "PW123abc", created: Date())
+        XCTAssertEqual(Keytool.parseNotes(n), .init(alias: "siphon", storePassword: "PW123abc", keyPassword: "PW123abc"))
+        // What the Android app writes (apps/android core/Notes.kt), with a different key password for good measure.
+        let android = "Android release keystore for au12/Tidepool\nCreated by Bitting on 2026-12-20\n\nFile:            Tidepool-release.jks\nKey alias:       tidepool\nStore password:  Abc123\nKey password:    Xyz789\n"
+        XCTAssertEqual(Keytool.parseNotes(android), .init(alias: "tidepool", storePassword: "Abc123", keyPassword: "Xyz789"))
+        XCTAssertNil(Keytool.parseNotes("nothing here"))
+        XCTAssertEqual(Keytool.notesFileName(for: "Siphon-release.jks"), "Siphon-release.txt")
     }
 
     func testNotesHaveEverything() {

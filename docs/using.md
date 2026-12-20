@@ -8,6 +8,10 @@ each section shows its secrets as chips: a green check means the repo already ha
 
 Switch any section off if the app doesn't need it (a Mac-only app has no Android section, for instance).
 
+**A repo that doesn't exist yet:** type it (`au12/NewApp`) and Bitting checks GitHub. If it isn't there and the owner
+is you or one of your organizations, Bitting offers to create it, empty (no README) and Public or Private, then
+loads it so you can add its secrets straight away.
+
 ## 2. Android
 
 **Create a new one** (a new app):
@@ -18,12 +22,14 @@ Switch any section off if the app doesn't need it (a Mac-only app has no Android
 4. Leave **Save a notes file** on. It writes `<Repo>-release.txt` beside `<Repo>-release.jks` with the alias and password.
 
 The keystore is made when you click **Add Secrets**, just before the upload. If a file with that name is already in the
-folder, Bitting won't overwrite it and offers **Use That One**.
+folder, Bitting won't overwrite it and offers **Use That One**. If the repo already has a keystore on GitHub, Bitting
+warns in red: a new key means people's installed copies can't update to builds signed with it.
 
 **Use one I have** (an app that's already signed):
 
-1. Choose the `.jks` or `.keystore`.
-2. Enter its password and click **Check**. Bitting lists the keys and picks the alias.
+1. Choose the `.jks` or `.keystore`. If its notes file (from either Bitting app) is next to it, the alias and
+   passwords fill in by themselves.
+2. Enter its password if needed and click **Check**. Bitting lists the keys and picks the alias.
 3. Fill in the key password only if it differs from the keystore password (old JKS keystores can have two).
 
 Either way, Bitting remembers the keystore and passwords for that repo (in the Keychain), so next time you pick
@@ -51,3 +57,8 @@ Issuer ID, file names; no password) to that folder. It does this on import, afte
 
 The bottom bar says what's still missing, or how many secrets are ready. **Review & Add…** (⌘↩) lists every secret, marks
 the ones that will replace an existing value, and **Add Secrets** sets them one by one with a tick or the error from gh.
+
+## On Android
+
+The phone app works the same way; see [Bitting on Android](android.md) for sign-in, folders and importing Apple
+files there.

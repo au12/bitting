@@ -1,15 +1,17 @@
 name: Screenshots
 
-# Started by hand. Runs the app in demo mode (made-up values, no gh calls) and pushes the window
-# screenshots to the app-screens branch, because a chat can't download run artifacts.
+# Started by hand. Runs the Mac app (demo mode) and the Android app (its UI test on an emulator, in light and dark,
+# with demo data and no GitHub) as parallel jobs, then pushes the pictures, the Android debug log, logcat and the
+# test output to the app-screens branch, because a chat can't download run artifacts.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  shoot:
+  mac:
+    name: Mac app
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -18,26 +20,90 @@ jobs:
         run: ARCHS=arm64 ./build.sh
       - name: Screenshots
         run: |
-          mkdir -p out
+          mkdir -p out/mac
           shoot() {
             name="$1"; shift
             rm -f /tmp/bitting-window-id
             open -n build/Bitting.app --args --demo "$@"
             for _ in $(seq 1 40); do [ -s /tmp/bitting-window-id ] && break; sleep 0.5; done
             sleep 3
-            screencapture -x -o -l "$(cat /tmp/bitting-window-id)" "out/$name.png"
+            screencapture -x -o -l "$(cat /tmp/bitting-window-id)" "out/mac/$name.png"
             pkill -x Bitting; sleep 2
           }
-          shoot main
-          shoot review --review
-          ls -la out
+          shoot desktop-main
+          shoot desktop-review --review
+          ls -la out/mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-mac
+          path: out/mac
+          retention-days: 7
+
+  android:
+    name: Android app on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: apps/android/**/*.gradle.kts
+      - name: Android SDK
+        working-directory: apps/android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Build the app and its UI test
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the UI test on a Pixel 7 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: apps/android/scripts/emulator-screens.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-android
+          path: apps/android/screens-out
+          retention-days: 7
+
+  publish:
+    name: Push to app-screens
+    needs: [mac, android]
+    if: always() && (needs.mac.result == 'success' || needs.android.result == 'success' || needs.android.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: shots
       - name: Push to app-screens
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan app-screens
           git rm -rfq .
-          cp out/*.png .
-          git add *.png
+          mkdir -p mac android
+          [ -d shots/screens-mac ] && cp -r shots/screens-mac/. mac/
+          [ -d shots/screens-android ] && cp -r shots/screens-android/. android/
+          printf 'Screenshots from %s\nmac: %s\nandroid: %s\n' "${GITHUB_SHA::7}" "${{ needs.mac.result }}" "${{ needs.android.result }}" > RESULT.txt
+          git add -A mac android RESULT.txt
           git commit -qm "Screenshots from ${GITHUB_SHA::7}"
           git push -f origin app-screens

@@ -79,6 +79,36 @@ public enum Keytool {
         }
     }
 
+    public struct NotesFields: Equatable, Sendable {
+        public let alias: String
+        public let storePassword: String
+        public let keyPassword: String
+    }
+
+    /// Reads a notes file back (this app's or the Android app's; they're the same format). Nil unless it has at
+    /// least an alias and a store password.
+    public static func parseNotes(_ text: String) -> NotesFields? {
+        var fields: [String: String] = [:]
+        for raw in text.split(whereSeparator: \.isNewline) {
+            let line = String(raw)
+            for label in ["Key alias", "Store password", "Key password"] {
+                let prefix = label + ":"
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix(prefix), fields[label] == nil {
+                    fields[label] = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+                }
+            }
+        }
+        guard let alias = fields["Key alias"], !alias.isEmpty, let store = fields["Store password"], !store.isEmpty else { return nil }
+        let key = fields["Key password"].flatMap { $0.isEmpty ? nil : $0 } ?? store
+        return NotesFields(alias: alias, storePassword: store, keyPassword: key)
+    }
+
+    /// The notes file kept next to a keystore: Siphon-release.jks → Siphon-release.txt.
+    public static func notesFileName(for keystoreFile: String) -> String {
+        ((keystoreFile as NSString).deletingPathExtension) + ".txt"
+    }
+
     static func escapeDN(_ s: String) -> String {
         var out = ""
         for (i, c) in s.enumerated() {

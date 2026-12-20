@@ -68,9 +68,16 @@ jobs:
       version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
+  android:
+    needs: [version, check]
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+
   release:
     name: GitHub release
-    needs: [version, mac]
+    needs: [version, mac, android]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -89,17 +96,25 @@ jobs:
           SIGNED: ${{ needs.version.outputs.signed }}
         run: |
           set -euo pipefail
-          pkg="dist/Bitting.pkg"; zip="dist/Bitting-$V-mac.zip"
+          pkg="dist/Bitting.pkg"; zip="dist/Bitting-$V-mac.zip"; apk="dist/Bitting-$V.apk"
           ls -la dist
-          for f in "$pkg" "$zip"; do [ -f "$f" ] || { echo "::error::Missing $f"; exit 1; }; done
+          for f in "$pkg" "$zip" "$apk"; do [ -f "$f" ] || { echo "::error::Missing $f"; exit 1; }; done
+          apk_debug=false
+          signer="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)/apksigner"
+          if [ -x "$signer" ] && "$signer" verify --print-certs "$apk" | grep -q "CN=Android Debug"; then apk_debug=true; fi
           awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::Empty changelog section for v$V"; exit 1; }
           {
             echo; echo "### Install"
+            echo; echo "**Mac:**"
             echo '```sh'; echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/get.sh | bash"; echo '```'
             if [ "$SIGNED" != true ]; then
-              echo; echo "This build is **not signed or notarized**, so macOS blocks \`Bitting.pkg\` if you download it in a browser. Use the command above, which installs it without the quarantine flag."
+              echo; echo "This Mac build is **not signed or notarized**, so macOS blocks \`Bitting.pkg\` if you download it in a browser. Use the command above, which installs it without the quarantine flag."
+            fi
+            echo; echo "**Android:** open this release on your phone, download \`Bitting-$V.apk\` and open it (allow installs from your browser when Android asks)."
+            if [ "$apk_debug" = true ]; then
+              echo; echo "This APK is signed with a throwaway key, so a later signed APK can't install over it: uninstall it first."
             fi
           } >> notes.md
-          gh release create "v$V" "$pkg" "$zip" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
-          gh release view "v$V" --json tagName,assets --jq '.tagName, (.assets[].name)'
+          gh release create "v$V" "$pkg" "$zip" "$apk" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.tag_name, (.assets[] | "\(.name) \(.size)")'

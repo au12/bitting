@@ -22,3 +22,25 @@ certificate so the key shows underneath, and export the certificate row.
 
 **TestFlight upload says "Cloud signing permission error"**: the App Store Connect key needs the Admin role. Make a new key with
 Admin, import it, and add the secrets again.
+
+## Android
+
+**"This sign-in can't change secrets on …"**: a fine-grained token needs **Secrets: Read and write** and must
+include the repo (choose All repositories when you make it). Make a new token from the link on the sign-in screen.
+
+**"This sign-in can't create repos"**: a fine-grained token also needs **Administration: Read and write** on All
+repositories. The link on the sign-in screen asks for it.
+
+**"GitHub didn't accept the sign-in"**: the token expired or was revoked. Home shows **Sign in again**.
+
+**Sign in with GitHub says Device Flow isn't turned on**: the OAuth App behind this build needs **Enable Device Flow**
+ticked in its settings on GitHub. The token option works meanwhile.
+
+**A folder stopped working**: Android drops access when a folder is moved or the app that provides it is removed.
+Choose it again in Settings → Folders.
+
+**"Some items stored in Bitting couldn't be opened"**: the phone's keystore was reset (for example after removing the
+screen lock on some phones), so Bitting's encrypted items can't be read. Import the Apple files again (Restore from
+a backup folder does it in one step) and sign in again.
+
+**Anything else**: Settings → Keep a debug log, try again, then Share the log and send the file.

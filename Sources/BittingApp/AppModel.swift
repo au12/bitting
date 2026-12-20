@@ -47,6 +47,11 @@ final class AppModel {
     var remoteSecrets: [GH.RemoteSecret] = []
     var loadingRepo = false
     var repoError: String?
+    /// A typed repo that doesn't exist yet but can be created (owner is you or one of your organizations).
+    var missingRepo: String?
+    var showCreateRepo = false
+    var creatingRepo = false
+    private var orgs: [String] = []
 
     // MARK: Groups
     var includeAndroid: Bool { didSet { defaults.set(includeAndroid, forKey: "includeAndroid") } }
@@ -69,6 +74,8 @@ final class AppModel {
     var existingAliases: [String] = []
     var existingCheck: String?
     var existingCheckOK = false
+    /// The notes file the alias and passwords were read from, if any.
+    var notesUsed: String?
     /// What Bitting remembers for this repo, if it set it up before.
     var record: AndroidRecord?
 
@@ -135,11 +142,15 @@ final class AppModel {
         if let r = await run(gh, GH.listRepos()), r.ok, let list = try? GH.parseRepoList(r.stdout) {
             repos = list.map(\.nameWithOwner)
         }
+        if let o = await run(gh, GH.listOrgs()), o.ok {
+            orgs = o.out.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        }
         if !repoText.isEmpty { await loadRepo() }
     }
 
     func loadRepo() async {
         repoError = nil
+        missingRepo = nil
         guard let name = try? Repo.normalize(repoText) else {
             repo = nil
             remoteSecrets = []
@@ -158,10 +169,45 @@ final class AppModel {
             remoteSecrets = list
         } else {
             remoteSecrets = []
-            repoError = r.message.contains("Not Found") || r.message.contains("404")
-                ? "Can’t see \(name). Check the name, and that your gh login can admin it."
-                : r.message
+            guard GH.isNotFound(r.message) else { repoError = r.message; return }
+            // Not found: offer to create it when it would be yours (or one of your organizations').
+            let view = await run(gh, GH.viewRepo(name))
+            if view?.ok != true, GH.isNotFound(view?.message ?? ""), canCreate(name) {
+                missingRepo = name
+                repoError = "\(name) isn’t on GitHub yet."
+                showCreateRepo = true
+            } else {
+                repoError = "Can’t see \(name). Check the name, and that your gh login can admin it."
+            }
         }
+    }
+
+    private func canCreate(_ repo: String) -> Bool {
+        let owner = repo.split(separator: "/").first.map(String.init)?.lowercased() ?? ""
+        return owner == ghUser?.lowercased() || orgs.contains { $0.lowercased() == owner }
+    }
+
+    /// Creates the missing repo, empty, then loads it so its secrets can be added straight away.
+    func createRepo(private isPrivate: Bool) async {
+        guard let name = missingRepo, let gh = ghPath else { return }
+        creatingRepo = true
+        defer { creatingRepo = false }
+        guard let r = await run(gh, GH.createRepo(name, private: isPrivate)) else { banner = lastError; return }
+        if r.ok {
+            missingRepo = nil
+            repoError = nil
+            if !repos.contains(name) { repos.insert(name, at: 0) }
+            let kind = isPrivate ? "private" : "public"
+            banner = "Created \(name) (\(kind))."
+            await loadRepo()
+        } else {
+            banner = "Couldn’t create \(name): \(r.message)"
+        }
+    }
+
+    /// Making a new keystore for a repo that already has one would change the app's signing key.
+    var wouldReplaceKeystore: Bool {
+        includeAndroid && androidMode == .create && remote(SecretCatalog.androidKeystore.name) != nil
     }
 
     /// New repo picked: fill alias and names from it, and bring back the keystore Bitting made for it before.
@@ -211,10 +257,23 @@ final class AppModel {
 
     func chooseExistingKeystore() {
         guard let u = Panels.chooseFile(title: "Choose a keystore", extensions: ["jks", "keystore", "p12", "pfx"], start: androidFolder) else { return }
+        adoptKeystore(u)
+    }
+
+    /// Uses a keystore, filling in the alias and passwords from its notes file (from either Bitting app) when one is beside it.
+    private func adoptKeystore(_ u: URL) {
         existingKeystore = u
         existingAliases = []
         existingCheck = nil
         existingCheckOK = false
+        notesUsed = nil
+        let notesURL = u.deletingLastPathComponent().appendingPathComponent(Keytool.notesFileName(for: u.lastPathComponent))
+        if let text = try? String(contentsOf: notesURL, encoding: .utf8), let f = Keytool.parseNotes(text) {
+            existingAlias = f.alias
+            existingStorePassword = f.storePassword
+            existingKeyPassword = f.keyPassword
+            notesUsed = notesURL.lastPathComponent
+        }
         if !existingStorePassword.isEmpty { Task { await checkExistingKeystore() } }
     }
 
@@ -222,10 +281,8 @@ final class AppModel {
     func useKeystoreAtSaveLocation() {
         guard let u = newKeystoreURL else { return }
         androidMode = .existing
-        existingKeystore = u
         existingAlias = alias
-        existingCheck = nil
-        existingCheckOK = false
+        adoptKeystore(u)
     }
 
     func checkExistingKeystore() async {

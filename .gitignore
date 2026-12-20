@@ -4,3 +4,7 @@ dist/
 .swiftpm/
 *.xcodeproj
 .DS_Store
+.gradle/
+.kotlin/
+local.properties
+apps/android/screens-out/
