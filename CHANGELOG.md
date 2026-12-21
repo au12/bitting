@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.1 — 2026-12-20
+
+The Android app is now signed with Bitting's own release key, set up from the phone with Bitting itself, so future versions install over this one.
+
+### Changed
+- **Signed Android APK.** `Bitting-1.2.1.apk` is signed with the release key instead of a throwaway one. If you installed 1.2.0, uninstall it first: Android won't install an app over a copy signed with a different key.
+
 ## v1.2.0 — 2026-12-20
 
 Bitting now has an Android app, so you can set up a repo's signing secrets from your phone, and both apps can create a repo that doesn't exist yet.

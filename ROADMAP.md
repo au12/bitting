@@ -2,6 +2,7 @@
 
 ## Shipped
 
+- v1.2.1: Android APK signed with Bitting's own release key.
 - v1.2.0: Android app (sign in with GitHub or a fine-grained token, encrypted vault, keystores on the phone, restore from backup folder); Create repo and notes auto-fill on both apps.
 - v1.1.0: Developer ID signed and notarized; Schlage-style key icon.
 - v1.0.0: repo picker, Android keystore create/use, App Store Connect and Developer ID secrets, Apple file storage and backup, review sheet.
